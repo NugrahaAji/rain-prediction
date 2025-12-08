@@ -2,7 +2,7 @@
 
 ## 1. Clone Repository
 ```bash
-git clone https://github.com/username/nama-proyek.git
+git clone https://github.com/NugrahaAji/rain-prediction.git
 cd nama-proyek
 ```
 
