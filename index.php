@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style/output.css">
-        <style>
+    <style>
         body {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
@@ -108,12 +108,12 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                         <span class="text-white font-medium">Dataset:</span>
-                        <span class="text-white text-opacity-80" id="">Jumlah Curah Hujan dan Jumlah Hari Hujan - BPS Kota Bogor</span>
+                        <span class="text-white text-opacity-80" id="datasetName">Jumlah Curah Hujan dan Jumlah Hari Hujan - BPS Kota Bogor</span>
                     </div>
                     <div class="flex gap-2">
                         <span class="stat-badge bg-blue-500 text-white" id="yearRange">-</span>
                         <span class="stat-badge bg-green-500 text-white" id="dataPoints">-</span>
-                        <span class="stat-badge bg-purple-500 text-white">Auto Calculate</span>
+                        <span class="stat-badge bg-purple-500 text-white">24 Rules</span>
                     </div>
                 </div>
 
@@ -185,7 +185,7 @@
                     <input
                         type="number"
                         id="tahunInput"
-                        placeholder="Masukkan tahun (contoh: 2025)"
+                        placeholder="Masukkan tahun (contoh: 2026)"
                         class="w-full bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-60 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50 transition-all"
                         min="2020"
                         max="2030"
@@ -219,91 +219,227 @@
                 </div>
 
                 <div class="bg-white bg-opacity-20 rounded-xl p-6">
-                    <h3 class="text-white text-opacity-80 text-sm mb-3">Parameter Fuzzy (Membership)</h3>
-                    <div class="space-y-2 text-white text-sm">
+                    <h3 class="text-white text-opacity-80 text-sm mb-3">Parameter Fuzzy (Membership Values)</h3>
+                    <div class="space-y-2 text-white text-xs">
                         <div class="flex justify-between items-center">
-                            <span>μ Bulan Awal (x):</span>
-                            <span id="paramX" class="font-mono bg-white bg-opacity-20 px-3 py-1 rounded">-</span>
+                            <span>μ Kemarau:</span>
+                            <span id="paramKemarau" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span>μ Bulan Akhir (y):</span>
-                            <span id="paramY" class="font-mono bg-white bg-opacity-20 px-3 py-1 rounded">-</span>
+                            <span>μ Peralihan:</span>
+                            <span id="paramPeralihan" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span>μ Tahun Lama (a):</span>
-                            <span id="paramA" class="font-mono bg-white bg-opacity-20 px-3 py-1 rounded">-</span>
+                            <span>μ Hujan:</span>
+                            <span id="paramHujan" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span>μ Tahun Baru (b):</span>
-                            <span id="paramB" class="font-mono bg-white bg-opacity-20 px-3 py-1 rounded">-</span>
+                            <span>μ Tahun Awal:</span>
+                            <span id="paramTahunAwal" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>μ Tahun Akhir:</span>
+                            <span id="paramTahunAkhir" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>μ CH Rendah:</span>
+                            <span id="paramChRendah" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>μ CH Sedang:</span>
+                            <span id="paramChSedang" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>μ CH Tinggi:</span>
+                            <span id="paramChTinggi" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>μ CH Sangat Tinggi:</span>
+                            <span id="paramChSangatTinggi" class="font-mono bg-white bg-opacity-20 px-2 py-1 rounded text-xs">-</span>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <!-- Keterangan Variabel Fuzzy -->
             <div class="bg-white bg-opacity-20 rounded-xl p-6 mb-6">
-                <h3 class="text-white font-semibold mb-4">Aturan Inferensi Fuzzy Tsukamoto</h3>
-                <div class="grid md:grid-cols-2 gap-4 text-white text-sm">
-                    <div class="bg-white bg-opacity-10 p-3 rounded-lg">
-                        <p class="text-opacity-80 text-white mb-1">Rule 1: IF Bulan Awal AND Tahun Lama</p>
+                <h3 class="text-white font-semibold mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Keterangan Variabel Input Fuzzy
+                </h3>
+                <div class="space-y-4 text-white text-sm">
+                    <!-- Variabel 1: Bulan -->
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <h4 class="font-semibold text-yellow-300 mb-2">1. Variabel BULAN (3 Membership Functions)</h4>
+                        <ul class="space-y-2 text-xs ml-4">
+                            <li>
+                                <strong>μ Kemarau:</strong> Trapezoidal membership
+                                <br/>• Puncak (μ=1): Bulan 6-8 (Juni-Agustus)
+                                <br/>• Naik: μ = (bulan - 4) / 2, untuk bulan 4-6
+                                <br/>• Turun: μ = (10 - bulan) / 2, untuk bulan 8-10
+                            </li>
+                            <li>
+                                <strong>μ Peralihan:</strong> Double-peak trapezoidal
+                                <br/>• Puncak (μ=1): Bulan 4-5 dan 10-11
+                                <br/>• Naik dari Mar: μ = (bulan - 2) / 2
+                                <br/>• Turun ke Jun: μ = (7 - bulan) / 2
+                            </li>
+                            <li>
+                                <strong>μ Hujan:</strong> Trapezoidal membership
+                                <br/>• Puncak (μ=1): Bulan 12, 1, 2 (Desember-Februari)
+                                <br/>• Naik dari Nov: μ = (bulan - 10) / 2
+                                <br/>• Turun ke Apr: μ = (4 - bulan) / 2
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Variabel 2: Tahun -->
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <h4 class="font-semibold text-yellow-300 mb-2">2. Variabel TAHUN (2 Membership Functions)</h4>
+                        <ul class="space-y-2 text-xs ml-4">
+                            <li>
+                                <strong>μ Tahun Awal:</strong> Trapezoidal membership
+                                <br/>• midYear = minYear + (maxYear - minYear) / 2
+                                <br/>• μ = 1, jika tahun ≤ midYear
+                                <br/>• μ = (maxYear - tahun) / (maxYear - midYear), jika midYear < tahun < maxYear
+                                <br/>• μ = 0, jika tahun ≥ maxYear
+                            </li>
+                            <li>
+                                <strong>μ Tahun Akhir:</strong> Trapezoidal membership
+                                <br/>• μ = 0, jika tahun ≤ minYear
+                                <br/>• μ = (tahun - minYear) / (midYear - minYear), jika minYear < tahun < midYear
+                                <br/>• μ = 1, jika tahun ≥ midYear
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Variabel 3: Curah Hujan Historis -->
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <h4 class="font-semibold text-yellow-300 mb-2">3. Variabel CURAH HUJAN HISTORIS (4 Membership Functions)</h4>
+                        <p class="text-xs mb-2">Threshold: T1=100mm, T2=200mm, T3=300mm, T4=400mm</p>
+                        <ul class="space-y-2 text-xs ml-4">
+                            <li>
+                                <strong>μ CH Rendah:</strong> Trapezoidal
+                                <br/>• μ = 1, jika avgRainfall ≤ 100mm
+                                <br/>• μ = (200 - avgRainfall) / 100, jika 100 < avgRainfall < 200
+                                <br/>• μ = 0, jika avgRainfall ≥ 200mm
+                            </li>
+                            <li>
+                                <strong>μ CH Sedang:</strong> Triangular
+                                <br/>• μ = 0, jika avgRainfall ≤ 100mm
+                                <br/>• μ = (avgRainfall - 100) / 100, jika 100 < avgRainfall ≤ 200
+                                <br/>• μ = (300 - avgRainfall) / 100, jika 200 < avgRainfall < 300
+                                <br/>• μ = 0, jika avgRainfall ≥ 300mm
+                            </li>
+                            <li>
+                                <strong>μ CH Tinggi:</strong> Triangular
+                                <br/>• μ = 0, jika avgRainfall ≤ 200mm
+                                <br/>• μ = (avgRainfall - 200) / 100, jika 200 < avgRainfall ≤ 300
+                                <br/>• μ = (400 - avgRainfall) / 100, jika 300 < avgRainfall < 400
+                                <br/>• μ = 0, jika avgRainfall ≥ 400mm
+                            </li>
+                            <li>
+                                <strong>μ CH Sangat Tinggi:</strong> Trapezoidal
+                                <br/>• μ = 0, jika avgRainfall ≤ 300mm
+                                <br/>• μ = (avgRainfall - 300) / 100, jika 300 < avgRainfall < 400
+                                <br/>• μ = 1, jika avgRainfall ≥ 400mm
+                            </li>
+                        </ul>
+                        <p class="text-xs mt-2 italic">
+                            * Dilengkapi dengan Trend Adjustment: trendFactor = min(|trend|/100, 0.1)
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 24 Rules Display -->
+            <div class="bg-white bg-opacity-20 rounded-xl p-6 mb-6">
+                <h3 class="text-white font-semibold mb-4">Aturan Inferensi Fuzzy Tsukamoto (24 Rules)</h3>
+                <p class="text-white text-opacity-80 text-xs mb-4">α (alpha) = min(μ₁, μ₂, μ₃) | z = Output Tsukamoto</p>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3 text-white text-xs">
+                    <!-- KEMARAU + TAHUN AWAL (Rules 1-4) -->
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R1: Kemarau + Tahun Awal + CH Rendah</p>
                         <div class="flex justify-between items-center">
-                            <span class="font-mono">α₁ = min(x,a) =</span>
+                            <span class="font-mono text-[10px]">α₁ =</span>
                             <span id="rule1alpha" class="font-mono font-bold">-</span>
                         </div>
-                        <div class="flex justify-between items-center mt-1">
-                            <span class="font-mono">z₁ =</span>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₁ =</span>
                             <span id="rule1z" class="font-mono font-bold">-</span>
                         </div>
                     </div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded-lg">
-                        <p class="text-opacity-80 text-white mb-1">Rule 2: IF Bulan Awal AND Tahun Baru</p>
+
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R2: Kemarau + Tahun Awal + CH Sedang</p>
                         <div class="flex justify-between items-center">
-                            <span class="font-mono">α₂ = min(x,b) =</span>
+                            <span class="font-mono text-[10px]">α₂ =</span>
                             <span id="rule2alpha" class="font-mono font-bold">-</span>
                         </div>
-                        <div class="flex justify-between items-center mt-1">
-                            <span class="font-mono">z₂ =</span>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₂ =</span>
                             <span id="rule2z" class="font-mono font-bold">-</span>
                         </div>
                     </div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded-lg">
-                        <p class="text-opacity-80 text-white mb-1">Rule 3: IF Bulan Akhir AND Tahun Lama</p>
+
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R3: Kemarau + Tahun Awal + CH Tinggi</p>
                         <div class="flex justify-between items-center">
-                            <span class="font-mono">α₃ = min(y,a) =</span>
+                            <span class="font-mono text-[10px]">α₃ =</span>
                             <span id="rule3alpha" class="font-mono font-bold">-</span>
                         </div>
-                        <div class="flex justify-between items-center mt-1">
-                            <span class="font-mono">z₃ =</span>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₃ =</span>
                             <span id="rule3z" class="font-mono font-bold">-</span>
                         </div>
                     </div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded-lg">
-                        <p class="text-opacity-80 text-white mb-1">Rule 4: IF Bulan Akhir AND Tahun Baru</p>
+
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R4: Kemarau + Tahun Awal + CH Sangat Tinggi</p>
                         <div class="flex justify-between items-center">
-                            <span class="font-mono">α₄ = min(y,b) =</span>
+                            <span class="font-mono text-[10px]">α₄ =</span>
                             <span id="rule4alpha" class="font-mono font-bold">-</span>
                         </div>
-                        <div class="flex justify-between items-center mt-1">
-                            <span class="font-mono">z₄ =</span>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₄ =</span>
                             <span id="rule4z" class="font-mono font-bold">-</span>
                         </div>
                     </div>
-                </div>
-                <div class="mt-4 pt-4 border-t border-white border-opacity-20 text-white text-sm">
-                    <div class="flex justify-between items-center">
-                        <span>Defuzzifikasi (Weighted Average):</span>
-                        <span id="defuzzFormula" class="font-mono text-xs">-</span>
+
+                    <!-- KEMARAU + TAHUN AKHIR (Rules 5-8) -->
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R5: Kemarau + Tahun Akhir + CH Rendah</p>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">α₅ =</span>
+                            <span id="rule5alpha" class="font-mono font-bold">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₅ =</span>
+                            <span id="rule5z" class="font-mono font-bold">-</span>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            <div class="bg-white bg-opacity-20 rounded-xl p-6">
-                <h3 class="text-white font-semibold mb-4">Visualisasi Data Historis</h3>
-                <canvas id="rainfallChart"></canvas>
-            </div>
-        </div>
-    </div>
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R6: Kemarau + Tahun Akhir + CH Sedang</p>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">α₆ =</span>
+                            <span id="rule6alpha" class="font-mono font-bold">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₆ =</span>
+                            <span id="rule6z" class="font-mono font-bold">-</span>
+                        </div>
+                    </div>
 
-    <script src="script/script.js"></script>
-</body>
-</html>
+                    <div class="bg-white bg-opacity-10 p-2.5 rounded-lg">
+                        <p class="text-opacity-80 text-white mb-1 text-[10px] font-semibold">R7: Kemarau + Tahun Akhir + CH Tinggi</p>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">α₇ =</span>
+                            <span id="rule7alpha" class="font-mono font-bold">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono text-[10px]">z₇ =</span>
+                            <span id="rule7z" class

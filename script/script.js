@@ -157,7 +157,7 @@ function displayResults(result, bulan, tahun) {
     document.getElementById('resultValue').textContent = result.prediction.toFixed(2) + ' mm';
     document.getElementById('resultCategory').textContent = result.category;
 
-    // Set category color based on result
+    // Set category color
     let categoryClass = 'text-lg font-semibold ';
     if (result.category === 'Curah Hujan Rendah') {
         categoryClass += 'text-blue-300';
@@ -172,35 +172,54 @@ function displayResults(result, bulan, tahun) {
     document.getElementById('resultCategory').className = categoryClass;
     document.getElementById('periodInfo').textContent = monthNames[bulan] + ' ' + tahun;
 
-    // Display membership values (menggunakan nama baru: kering, basah, rendah, tinggi)
-    document.getElementById('paramKering').textContent = result.membership.kering.toFixed(4);
-    document.getElementById('paramBasah').textContent = result.membership.basah.toFixed(4);
-    document.getElementById('paramRendah').textContent = result.membership.rendah.toFixed(4);
-    document.getElementById('paramTinggi').textContent = result.membership.tinggi.toFixed(4);
+    // Display membership values - 9 membership functions
+    document.getElementById('paramKemarau').textContent = result.membership.kemarau.toFixed(4);
+    document.getElementById('paramPeralihan').textContent = result.membership.peralihan.toFixed(4);
+    document.getElementById('paramHujan').textContent = result.membership.hujan.toFixed(4);
+    document.getElementById('paramTahunAwal').textContent = result.membership.tahunAwal.toFixed(4);
+    document.getElementById('paramTahunAkhir').textContent = result.membership.tahunAkhir.toFixed(4);
+    document.getElementById('paramChRendah').textContent = result.membership.chRendah.toFixed(4);
+    document.getElementById('paramChSedang').textContent = result.membership.chSedang.toFixed(4);
+    document.getElementById('paramChTinggi').textContent = result.membership.chTinggi.toFixed(4);
+    document.getElementById('paramChSangatTinggi').textContent = result.membership.chSangatTinggi.toFixed(4);
 
-    // Display fuzzy rules results
-    document.getElementById('rule1alpha').textContent = result.rules.ar1.toFixed(4);
-    document.getElementById('rule1z').textContent = result.rules.zr1.toFixed(2) + ' mm';
-    document.getElementById('rule2alpha').textContent = result.rules.ar2.toFixed(4);
-    document.getElementById('rule2z').textContent = result.rules.zr2.toFixed(2) + ' mm';
-    document.getElementById('rule3alpha').textContent = result.rules.ar3.toFixed(4);
-    document.getElementById('rule3z').textContent = result.rules.zr3.toFixed(2) + ' mm';
-    document.getElementById('rule4alpha').textContent = result.rules.ar4.toFixed(4);
-    document.getElementById('rule4z').textContent = result.rules.zr4.toFixed(2) + ' mm';
+    // Display fuzzy rules results - 24 RULES
+    console.log('Displaying 24 rules:');
+    for (let i = 1; i <= 24; i++) {
+        const alphaValue = result.rules['ar' + i];
+        const zValue = result.rules['zr' + i];
 
-    // Display defuzzification formula
-    const formula = '(' + result.rules.ar1.toFixed(2) + '×' + result.rules.zr1.toFixed(0) + ' + ' +
-                   result.rules.ar2.toFixed(2) + '×' + result.rules.zr2.toFixed(0) + ' + ' +
-                   result.rules.ar3.toFixed(2) + '×' + result.rules.zr3.toFixed(0) + ' + ' +
-                   result.rules.ar4.toFixed(2) + '×' + result.rules.zr4.toFixed(0) + ') / ' +
-                   result.sumAlpha.toFixed(2);
+        console.log(`Rule ${i}: α=${alphaValue}, z=${zValue}`);
+
+        document.getElementById('rule' + i + 'alpha').textContent = alphaValue.toFixed(4);
+        document.getElementById('rule' + i + 'z').textContent = zValue.toFixed(2) + ' mm';
+    }
+
+    // Display defuzzification formula dengan 24 rules
+    let formulaParts = [];
+    let sumAlphaZ = 0;
+    for (let i = 1; i <= 24; i++) {
+        const alpha = result.rules['ar' + i];
+        const z = result.rules['zr' + i];
+        sumAlphaZ += (alpha * z);
+        if (alpha > 0.001) { // Only show non-zero contributions
+            formulaParts.push(alpha.toFixed(2) + '×' + z.toFixed(0));
+        }
+    }
+
+    const formula = '(' + formulaParts.join(' + ') + ') / ' + result.sumAlpha.toFixed(2);
     document.getElementById('defuzzFormula').textContent = formula;
 
-    // Show results section and smooth scroll to it
+    console.log('Defuzzification formula:', formula);
+    console.log('Sum(α×z):', sumAlphaZ.toFixed(2));
+    console.log('Sum(α):', result.sumAlpha.toFixed(2));
+    console.log('Final prediction:', result.prediction.toFixed(2));
+
+    // Show results section
     document.getElementById('resultsSection').classList.remove('hidden');
     document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-    // Draw historical data chart
+    // Draw chart
     drawChart();
 }
 
@@ -339,6 +358,5 @@ function initializeBackgroundAnimations() {
         setTimeout(createCloud, i * 5000);
     }
 
-    // Create new clouds periodically
     setInterval(createCloud, 15000);
 }
