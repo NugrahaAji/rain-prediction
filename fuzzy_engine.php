@@ -86,11 +86,12 @@ class FuzzyEngine {
 
         if (empty($historicalValues)) {
             return [
-                'avg' => ($this->minRainfall + $this->maxRainfall) / 2,
+                'avg' => 150,
                 'min' => $this->minRainfall,
                 'max' => $this->maxRainfall,
                 'trend' => 0,
-                'years_used' => []
+                'years_used' => [],
+                'values' => []
             ];
         }
 
@@ -123,74 +124,124 @@ class FuzzyEngine {
     }
 
     private function fuzzification($bulan, $historicalData) {
-        if ($bulan <= 3) {
-            $x = 1;
-            $y = 0;
-        } elseif ($bulan >= 10) {   
-            $x = 0;
-            $y = 1;
+        // =====================================================================
+        // VARIABEL INPUT 1: BULAN (Seasonality)
+        // =====================================================================
+        // Musim Kemarau: Puncak Mei-September (bulan 5-9)
+        // Musim Hujan: Puncak November-Maret (bulan 11-3)
+
+        // Membership Kemarau (Kering/Dry) - Kurva Segitiga
+        if ($bulan >= 5 && $bulan <= 7) {
+            // Puncak kemarau (Mei-Juli)
+            $kering = 1.0;
+        } elseif ($bulan >= 3 && $bulan < 5) {
+            // Naik dari Maret ke Mei
+            $kering = ($bulan - 3) / (5 - 3);
+        } elseif ($bulan > 7 && $bulan <= 9) {
+            // Turun dari Juli ke September
+            $kering = (9 - $bulan) / (9 - 7);
         } else {
-            $x = (10 - $bulan) / (10 - 3);
-            $y = ($bulan - 3) / (10 - 3);
+            // Bukan musim kemarau
+            $kering = 0.0;
         }
 
+        // Membership Hujan (Basah/Wet) - Kurva Segitiga
+        if ($bulan >= 11 || $bulan <= 1) {
+            // Puncak hujan (November-Januari)
+            $basah = 1.0;
+        } elseif ($bulan >= 9 && $bulan < 11) {
+            // Naik dari September ke November
+            $basah = ($bulan - 9) / (11 - 9);
+        } elseif ($bulan > 1 && $bulan <= 3) {
+            // Turun dari Januari ke Maret
+            $basah = (3 - $bulan) / (3 - 1);
+        } else {
+            // Bukan musim hujan
+            $basah = 0.0;
+        }
+
+        // =====================================================================
+        // VARIABEL INPUT 2: CURAH HUJAN HISTORIS
+        // =====================================================================
         $avgRainfall = $historicalData['avg'];
-        $threshold = ($this->minRainfall + $this->maxRainfall) / 2;
 
-        if ($avgRainfall <= $this->minRainfall) {
-            $a = 1;
-        } elseif ($avgRainfall >= $threshold) {
-            $a = 0;
+        // Threshold berdasarkan kategori BMKG
+        $lowThreshold = 100;   // Batas Rendah
+        $highThreshold = 300;  // Batas Tinggi
+
+        // Membership CH Rendah - Kurva Linear Turun
+        if ($avgRainfall <= $lowThreshold) {
+            $rendah = 1.0;
+        } elseif ($avgRainfall >= $highThreshold) {
+            $rendah = 0.0;
         } else {
-            $a = ($threshold - $avgRainfall) / ($threshold - $this->minRainfall);
+            $rendah = ($highThreshold - $avgRainfall) / ($highThreshold - $lowThreshold);
         }
 
-        if ($avgRainfall <= $threshold) {
-            $b = 0;
-        } elseif ($avgRainfall >= $this->maxRainfall) {
-            $b = 1;
+        // Membership CH Tinggi - Kurva Linear Naik
+        if ($avgRainfall <= $lowThreshold) {
+            $tinggi = 0.0;
+        } elseif ($avgRainfall >= $highThreshold) {
+            $tinggi = 1.0;
         } else {
-            $b = ($avgRainfall - $threshold) / ($this->maxRainfall - $threshold);
+            $tinggi = ($avgRainfall - $lowThreshold) / ($highThreshold - $lowThreshold);
         }
 
+        // Adjustmen berdasarkan trend
         $trendFactor = 0;
+        if (!empty($historicalData['values']) && count($historicalData['values']) >= 2) {
+            $trend = $historicalData['trend'];
+            $trendFactor = min(abs($trend) / 100, 0.15);
 
-        if ($historicalData['trend'] > 0) {
-            $trendFactor = min($historicalData['trend'] / 50, 0.2);
-            $b = min($b + $trendFactor, 1);
-            $a = max($a - $trendFactor, 0);
-        } elseif ($historicalData['trend'] < 0) {
-            $trendFactor = min(abs($historicalData['trend']) / 50, 0.2);
-            $a = min($a + $trendFactor, 1);
-            $b = max($b - $trendFactor, 0);
+            if ($trend > 0) {
+                $tinggi = min($tinggi + $trendFactor, 1.0);
+                $rendah = max($rendah - $trendFactor, 0.0);
+            } elseif ($trend < 0) {
+                $rendah = min($rendah + $trendFactor, 1.0);
+                $tinggi = max($tinggi - $trendFactor, 0.0);
+            }
         }
 
         return [
-            'x' => round($x, 4),
-            'y' => round($y, 4),
-            'a' => round($a, 4),
-            'b' => round($b, 4),
+            'kering' => round($kering, 4),    // Membership Musim Kemarau
+            'basah' => round($basah, 4),      // Membership Musim Hujan
+            'rendah' => round($rendah, 4),    // Membership CH Rendah
+            'tinggi' => round($tinggi, 4),    // Membership CH Tinggi
             'trendFactor' => round($trendFactor, 4)
         ];
     }
 
     private function inference($membership, $historicalData) {
-        $x = $membership['x'];
-        $y = $membership['y'];
-        $a = $membership['a'];
-        $b = $membership['b'];
+        $kering = $membership['kering'];  // Musim Kemarau
+        $basah = $membership['basah'];    // Musim Hujan
+        $rendah = $membership['rendah'];  // CH Rendah
+        $tinggi = $membership['tinggi'];  // CH Tinggi
 
-        $ar1 = min($x, $a);
-        $zr1 = $this->tsukamoto($ar1, $historicalData['avg'], $this->maxRainfall, true);
+        $avgRainfall = $historicalData['avg'];
 
-        $ar2 = min($x, $b);
-        $zr2 = $this->tsukamoto($ar2, $historicalData['avg'], $this->maxRainfall, true);
+        // =====================================================================
+        // ATURAN FUZZY (4 RULES) - Operator MIN
+        // =====================================================================
 
-        $ar3 = min($y, $a);
-        $zr3 = $this->tsukamoto($ar3, $historicalData['avg'], $this->minRainfall, false);
+        // RULE 1: Jika Musim KEMARAU DAN CH Historis RENDAH
+        //         MAKA Prediksi CH SANGAT RENDAH
+        $ar1 = min($kering, $rendah);
+        $zr1 = $this->tsukamoto($ar1, $avgRainfall, 50, false);
 
-        $ar4 = min($y, $b);
-        $zr4 = $this->tsukamoto($ar4, $historicalData['avg'], $this->maxRainfall, false);
+        // RULE 2: Jika Musim KEMARAU DAN CH Historis TINGGI
+        //         MAKA Prediksi CH SEDANG
+        $ar2 = min($kering, $tinggi);
+        $zr2 = $this->tsukamoto($ar2, $avgRainfall, 150, true);
+
+        // RULE 3: Jika Musim HUJAN DAN CH Historis RENDAH
+        //         MAKA Prediksi CH SEDANG
+        $ar3 = min($basah, $rendah);
+        $zr3 = $this->tsukamoto($ar3, $avgRainfall, 200, true);
+
+        // RULE 4: Jika Musim HUJAN DAN CH Historis TINGGI
+        //         MAKA Prediksi CH TINGGI
+        $ar4 = min($basah, $tinggi);
+        $zr4 = $this->tsukamoto($ar4, $avgRainfall, 400, true);
 
         return [
             'ar1' => round($ar1, 4),
@@ -205,6 +256,7 @@ class FuzzyEngine {
     }
 
     private function tsukamoto($alpha, $zBase, $zTarget, $increasing) {
+        // Batasi alpha antara 0 dan 1
         $alpha = max(0, min(1, $alpha));
 
         if ($alpha == 0) {
@@ -213,18 +265,24 @@ class FuzzyEngine {
             return $zTarget;
         } else {
             if ($increasing) {
+                // Fungsi linear naik: z = zBase + alpha * (zTarget - zBase)
                 return $zBase + ($alpha * ($zTarget - $zBase));
             } else {
-                return $zBase - ($alpha * ($zBase - $zTarget));
+                // Fungsi linear turun: z = zTarget + (1-alpha) * (zBase - zTarget)
+                return $zTarget + ((1 - $alpha) * ($zBase - $zTarget));
             }
         }
     }
 
     private function defuzzification($rules) {
+        // Metode Rata-rata Terbobot (Weighted Average)
+        // Formula: Z = Σ(αi × zi) / Σ(αi)
+
         $sumAlpha = $rules['ar1'] + $rules['ar2'] + $rules['ar3'] + $rules['ar4'];
 
         if ($sumAlpha == 0) {
-            return ($this->minRainfall + $this->maxRainfall) / 2;
+            // Jika semua alfa = 0, return nilai default
+            return 150;
         }
 
         $zakhir = (
@@ -238,10 +296,15 @@ class FuzzyEngine {
     }
 
     private function categorize($prediction) {
-        if ($prediction <= 100) return 'Curah Hujan Rendah';
-        elseif ($prediction >= 101 && $prediction <= 300) return 'Curah Hujan Sedang';
-        elseif ($prediction >= 301 && $prediction <= 500) return 'Curah Hujan Tinggi';
-        else return 'Curah Hujan Sangat Tinggi';
+        if ($prediction <= 100) {
+            return 'Curah Hujan Rendah';
+        } elseif ($prediction > 100 && $prediction <= 300) {
+            return 'Curah Hujan Sedang';
+        } elseif ($prediction > 300 && $prediction <= 500) {
+            return 'Curah Hujan Tinggi';
+        } else {
+            return 'Curah Hujan Sangat Tinggi';
+        }
     }
 
     public function getParameters() {

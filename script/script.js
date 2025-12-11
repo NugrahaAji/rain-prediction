@@ -153,10 +153,11 @@ function displayResults(result, bulan, tahun) {
     const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
                        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+    // Display prediction result
     document.getElementById('resultValue').textContent = result.prediction.toFixed(2) + ' mm';
     document.getElementById('resultCategory').textContent = result.category;
 
-    // Perbaikan syntax untuk conditional class
+    // Set category color based on result
     let categoryClass = 'text-lg font-semibold ';
     if (result.category === 'Curah Hujan Rendah') {
         categoryClass += 'text-blue-300';
@@ -171,11 +172,13 @@ function displayResults(result, bulan, tahun) {
     document.getElementById('resultCategory').className = categoryClass;
     document.getElementById('periodInfo').textContent = monthNames[bulan] + ' ' + tahun;
 
-    document.getElementById('paramX').textContent = result.membership.x.toFixed(4);
-    document.getElementById('paramY').textContent = result.membership.y.toFixed(4);
-    document.getElementById('paramA').textContent = result.membership.a.toFixed(4);
-    document.getElementById('paramB').textContent = result.membership.b.toFixed(4);
+    // Display membership values (menggunakan nama baru: kering, basah, rendah, tinggi)
+    document.getElementById('paramKering').textContent = result.membership.kering.toFixed(4);
+    document.getElementById('paramBasah').textContent = result.membership.basah.toFixed(4);
+    document.getElementById('paramRendah').textContent = result.membership.rendah.toFixed(4);
+    document.getElementById('paramTinggi').textContent = result.membership.tinggi.toFixed(4);
 
+    // Display fuzzy rules results
     document.getElementById('rule1alpha').textContent = result.rules.ar1.toFixed(4);
     document.getElementById('rule1z').textContent = result.rules.zr1.toFixed(2) + ' mm';
     document.getElementById('rule2alpha').textContent = result.rules.ar2.toFixed(4);
@@ -185,6 +188,7 @@ function displayResults(result, bulan, tahun) {
     document.getElementById('rule4alpha').textContent = result.rules.ar4.toFixed(4);
     document.getElementById('rule4z').textContent = result.rules.zr4.toFixed(2) + ' mm';
 
+    // Display defuzzification formula
     const formula = '(' + result.rules.ar1.toFixed(2) + '×' + result.rules.zr1.toFixed(0) + ' + ' +
                    result.rules.ar2.toFixed(2) + '×' + result.rules.zr2.toFixed(0) + ' + ' +
                    result.rules.ar3.toFixed(2) + '×' + result.rules.zr3.toFixed(0) + ' + ' +
@@ -192,9 +196,11 @@ function displayResults(result, bulan, tahun) {
                    result.sumAlpha.toFixed(2);
     document.getElementById('defuzzFormula').textContent = formula;
 
+    // Show results section and smooth scroll to it
     document.getElementById('resultsSection').classList.remove('hidden');
     document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
+    // Draw historical data chart
     drawChart();
 }
 
@@ -206,7 +212,7 @@ function drawChart() {
     }
 
     const datasets = [];
-    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
     let colorIndex = 0;
 
     Object.keys(rainfallData).forEach(function(year) {
@@ -287,6 +293,7 @@ function drawChart() {
 }
 
 function initializeBackgroundAnimations() {
+    // Rain drops animation
     function createRainDrop() {
         const rainContainer = document.getElementById('rainContainer');
         if (!rainContainer) return;
@@ -307,6 +314,7 @@ function initializeBackgroundAnimations() {
 
     setInterval(createRainDrop, 100);
 
+    // Cloud animation
     function createCloud() {
         const cloudContainer = document.getElementById('cloudContainer');
         if (!cloudContainer) return;
@@ -326,9 +334,11 @@ function initializeBackgroundAnimations() {
         }, 50000);
     }
 
+    // Create initial clouds
     for (let i = 0; i < 3; i++) {
         setTimeout(createCloud, i * 5000);
     }
 
+    // Create new clouds periodically
     setInterval(createCloud, 15000);
 }
